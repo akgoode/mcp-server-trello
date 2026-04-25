@@ -1329,6 +1329,61 @@ class TrelloServer {
         }
       }
     );
+
+    // Get custom fields for a board
+    this.server.registerTool(
+      'get_board_custom_fields',
+      {
+        title: 'Get Board Custom Fields',
+        description:
+          'Get all custom field definitions for a board. Returns field IDs, names, and types. Use this to look up a custom field ID by name before setting values.',
+        inputSchema: {
+          boardId: z
+            .string()
+            .optional()
+            .describe('ID of the Trello board (uses default if not provided)'),
+        },
+      },
+      async ({ boardId }) => {
+        try {
+          const fields = await this.trelloClient.getCustomFields(boardId);
+          return {
+            content: [{ type: 'text' as const, text: JSON.stringify(fields, null, 2) }],
+          };
+        } catch (error) {
+          return this.handleError(error);
+        }
+      }
+    );
+
+    // Set a custom field value on a card
+    this.server.registerTool(
+      'set_card_custom_field',
+      {
+        title: 'Set Card Custom Field',
+        description:
+          'Set a custom field value on a card. Use get_board_custom_fields to look up the field ID first. Value format depends on field type: text fields use {"text": "value"}, number fields use {"number": "value"}, checkbox fields use {"checked": "true"}.',
+        inputSchema: {
+          cardId: z.string().describe('ID of the card'),
+          customFieldId: z.string().describe('ID of the custom field definition'),
+          value: z
+            .record(z.string())
+            .describe(
+              'Value object — keys depend on field type: {"text": "value"} for text, {"number": "123"} for number, {"checked": "true"} for checkbox'
+            ),
+        },
+      },
+      async ({ cardId, customFieldId, value }) => {
+        try {
+          const result = await this.trelloClient.setCustomFieldValue(cardId, customFieldId, value);
+          return {
+            content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          };
+        } catch (error) {
+          return this.handleError(error);
+        }
+      }
+    );
   }
 
   private setupHealthEndpoints() {

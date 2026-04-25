@@ -1213,6 +1213,34 @@ export class TrelloClient {
       return response.data.cards || [];
     });
   }
+
+  async getCustomFields(boardId?: string): Promise<TrelloCustomField[]> {
+    const effectiveBoardId = boardId || this.activeConfig.boardId || this.defaultBoardId;
+    if (!effectiveBoardId) {
+      throw new McpError(
+        ErrorCode.InvalidParams,
+        'boardId is required when no default board is configured'
+      );
+    }
+    return this.handleRequest(async () => {
+      const response = await this.axiosInstance.get(`/boards/${effectiveBoardId}/customFields`);
+      return response.data;
+    });
+  }
+
+  async setCustomFieldValue(
+    cardId: string,
+    customFieldId: string,
+    value: Record<string, string>
+  ): Promise<unknown> {
+    return this.handleRequest(async () => {
+      const response = await this.axiosInstance.put(
+        `/cards/${cardId}/customField/${customFieldId}/item`,
+        { value }
+      );
+      return response.data;
+    });
+  }
 }
 
 const MIME_TYPES: Readonly<{ [key: string]: string }> = Object.freeze({
